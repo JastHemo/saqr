@@ -1,0 +1,9 @@
+Environment: {'machine': 'AMD64', 'cpus': 16, 'python': '3.12.4', 'transport': 'HTTP/1.1 over localhost'}
+[fan-out] N= 2  setup      5.1 ms  hs(first)   1.93  hs(cached)   1.13  task   0.27  http-only  0.12 ms
+[fan-out] N= 5  setup     12.0 ms  hs(first)   1.82  hs(cached)   1.18  task   0.27  http-only  0.12 ms
+[fan-out] N=10  setup     21.3 ms  hs(first)   1.66  hs(cached)   1.21  task   0.29  http-only  0.13 ms
+[fan-out] N=20  setup     47.8 ms  hs(first)   1.84  hs(cached)   1.18  task   0.28  http-only  0.12 ms
+[concurrent] N= 2  hs   11.33 ms  task   0.50 ms  wall    22.4 ms   1876.2 ops/s
+[concurrent] N= 5  hs    4.88 ms  task   0.85 ms  wall    24.0 ms   4379.0 ops/s
+[concurrent] N=10  hs   12.69 ms  task   1.57 ms  wall    49.9 ms   4208.9 ops/s
+[concurrent] N=20  hs   26.36 ms  task   2.78 ms  wall    90.3 ms   4652.7 ops/s

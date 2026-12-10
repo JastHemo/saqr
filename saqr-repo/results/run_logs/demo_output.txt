@@ -1,0 +1,15 @@
+Honest run: handshake OK, shared key equal, task delivered: Summarize Q3 sales report
+Valid A -> B -> C delegation chain: accepted
+
+Attacks:
+  1. Forged card / fake TA credential           rejected: credential signature invalid (not issued by the TA)
+  2. Impersonate B with copied credential       rejected: M2 rejected: MAC_B invalid (peer is not the real responder)
+  3. Replay M1                                  rejected: M1 rejected: nonce already used (replay)
+  4. Stale M1 (timestamp)                       rejected: M1 rejected: timestamp outside the freshness window
+  5. MitM tampers with M2                       rejected: M2 rejected: MAC_B invalid (peer is not the real responder)
+  6. Task content tampered                      rejected: task rejected: AEAD check failed (tampered or wrong session)
+  7. Task replay                                rejected: task rejected: replayed or out-of-order counter
+  8. Scope escalation in delegation chain       rejected: delegation rejected: scope escalation
+  9. Impersonate A with copied credential       rejected: M3 rejected: MAC_A invalid (peer is not the real initiator)
+
+All attacks rejected.

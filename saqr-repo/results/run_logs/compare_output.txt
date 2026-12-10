@@ -1,0 +1,7 @@
+Protocol                                     ms      sd   bytes  PQ  sigs
+X25519 + ECDSA P-256                      0.308   0.037     382  no  2
+X25519 + RSA-2048                         1.094   0.116     752  no  2
+ML-KEM-768 + ML-DSA-65 (signed PQ)        1.823   0.675    9066  yes 2
+SAQR (KEM-authenticated, hybrid)          0.581   0.044    4696  yes 0
+
+SAQR vs signed PQ: 3.1x faster, 48% fewer bytes

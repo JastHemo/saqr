@@ -1,0 +1,5 @@
+protocol,mean_ms,stdev_ms,bytes,quantum_safe,signatures_per_handshake
+X25519 + ECDSA P-256,0.3078,0.0369,382,False,2
+X25519 + RSA-2048,1.0937,0.1159,752,False,2
+ML-KEM-768 + ML-DSA-65 (signed PQ),1.8230,0.6750,9066,True,2
+"SAQR (KEM-authenticated, hybrid)",0.5811,0.0444,4696,True,0

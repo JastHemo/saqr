@@ -1,0 +1,3 @@
+cryptography>=46
+matplotlib
+psutil

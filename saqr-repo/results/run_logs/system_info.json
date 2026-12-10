@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-30T15:21:29",
+  "os": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+  "cpu_cores_logical": 16,
+  "python": "3.12.4",
+  "cryptography": "50.0.2",
+  "matplotlib": "3.11.2",
+  "steps": {
+    "1. Attack demo (9 attacks)": {
+      "ok": true,
+      "seconds": 0.1
+    },
+    "2. Network demo (HTTP agents + spoofing)": {
+      "ok": true,
+      "seconds": 1.2
+    },
+    "3. Primitive benchmarks": {
+      "ok": true,
+      "seconds": 2.2
+    },
+    "4. Protocol comparison": {
+      "ok": true,
+      "seconds": 1.4
+    },
+    "5. Scalability (2-20 agents)": {
+      "ok": true,
+      "seconds": 57.7
+    },
+    "6. Figures": {
+      "ok": true,
+      "seconds": 2.5
+    },
+    "7. System model figure": {
+      "ok": true,
+      "seconds": 1.2
+    }
+  },
+  "ram_gb": 31.8,
+  "cpu_cores_physical": 10,
+  "cpu_max_mhz": 2500.0
+}

@@ -1,0 +1,160 @@
+{
+  "environment": {
+    "machine": "AMD64",
+    "cpus": 16,
+    "python": "3.12.4",
+    "transport": "HTTP/1.1 over localhost"
+  },
+  "fanout": [
+    {
+      "N": 2,
+      "setup_total_ms": 5.15,
+      "discovery_ms": [
+        0.642,
+        0.161
+      ],
+      "handshake_first_ms": [
+        1.931,
+        0.18
+      ],
+      "handshake_cached_ms": [
+        1.127,
+        0.063
+      ],
+      "task_rtt_ms": [
+        0.273,
+        0.053
+      ],
+      "http_only_rtt_ms": [
+        0.121,
+        0.037
+      ]
+    },
+    {
+      "N": 5,
+      "setup_total_ms": 11.95,
+      "discovery_ms": [
+        0.569,
+        0.131
+      ],
+      "handshake_first_ms": [
+        1.821,
+        0.24
+      ],
+      "handshake_cached_ms": [
+        1.177,
+        0.132
+      ],
+      "task_rtt_ms": [
+        0.275,
+        0.044
+      ],
+      "http_only_rtt_ms": [
+        0.12,
+        0.029
+      ]
+    },
+    {
+      "N": 10,
+      "setup_total_ms": 21.34,
+      "discovery_ms": [
+        0.477,
+        0.023
+      ],
+      "handshake_first_ms": [
+        1.655,
+        0.174
+      ],
+      "handshake_cached_ms": [
+        1.21,
+        0.146
+      ],
+      "task_rtt_ms": [
+        0.293,
+        0.059
+      ],
+      "http_only_rtt_ms": [
+        0.127,
+        0.039
+      ]
+    },
+    {
+      "N": 20,
+      "setup_total_ms": 47.79,
+      "discovery_ms": [
+        0.543,
+        0.081
+      ],
+      "handshake_first_ms": [
+        1.845,
+        0.224
+      ],
+      "handshake_cached_ms": [
+        1.185,
+        0.115
+      ],
+      "task_rtt_ms": [
+        0.283,
+        0.052
+      ],
+      "http_only_rtt_ms": [
+        0.124,
+        0.035
+      ]
+    }
+  ],
+  "concurrent": [
+    {
+      "N": 2,
+      "handshake_ms": [
+        11.328,
+        1.506
+      ],
+      "task_rtt_ms": [
+        0.502,
+        0.296
+      ],
+      "wall_ms": 22.4,
+      "throughput_ops_per_s": 1876.2
+    },
+    {
+      "N": 5,
+      "handshake_ms": [
+        4.88,
+        0.267
+      ],
+      "task_rtt_ms": [
+        0.845,
+        0.411
+      ],
+      "wall_ms": 24.0,
+      "throughput_ops_per_s": 4379.0
+    },
+    {
+      "N": 10,
+      "handshake_ms": [
+        12.694,
+        1.809
+      ],
+      "task_rtt_ms": [
+        1.57,
+        1.164
+      ],
+      "wall_ms": 49.9,
+      "throughput_ops_per_s": 4208.9
+    },
+    {
+      "N": 20,
+      "handshake_ms": [
+        26.357,
+        6.893
+      ],
+      "task_rtt_ms": [
+        2.778,
+        2.049
+      ],
+      "wall_ms": 90.3,
+      "throughput_ops_per_s": 4652.7
+    }
+  ]
+}

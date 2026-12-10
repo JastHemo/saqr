@@ -1,0 +1,4 @@
+Discovered agent-B at http://127.0.0.1:8001; credential verified against the TA
+SAQR handshake over HTTP: OK
+Task reply: done: summarize the Q3 report
+Spoofed agent-B at http://127.0.0.1:8002: rejected (M2 rejected: MAC_B invalid (peer is not the real responder))

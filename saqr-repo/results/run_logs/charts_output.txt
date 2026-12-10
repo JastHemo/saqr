@@ -1,0 +1,2 @@
+Wrote: ['fig0_system_model.pdf', 'fig0_system_model.png', 'fig1_computation_cost.pdf', 'fig1_computation_cost.png', 'fig2_communication_cost.pdf', 'fig2_communication_cost.png', 'fig3_fanout_latency.pdf', 'fig3_fanout_latency.png', 'fig4_concurrent_load.pdf', 'fig4_concurrent_load.png', 'fig5_protocol_comparison.pdf', 'fig5_protocol_comparison.png']
+Wrote fig5_protocol_comparison

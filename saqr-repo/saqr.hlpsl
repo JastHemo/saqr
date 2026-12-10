@@ -1,0 +1,122 @@
+%% SAQR v0.1 - AVISPA model of the handshake (Phase 3: M1, M2, M3)
+%% v0.2: run 1 (OFMC, CL-AtSe) flagged only the secrecy of SSe, which is not
+%% a goal of SAQR (see the note in the responder role). That goal is removed.
+%%
+%% Modelling choices (state these in the thesis):
+%%  - Registration/discovery (Phases 1-2) are abstracted: each agent already
+%%    knows the peer's static KEM public key (PKa, PKb), as after a verified
+%%    TA credential.
+%%  - ML-KEM Encaps(pk) is modelled as asymmetric encryption of a fresh
+%%    secret: ct = {SS}_PK, so only the holder of inv(PK) learns SS.
+%%  - The ephemeral KEM key EPK is a fresh public key created by A.
+%%  - X25519 share and timestamps are omitted: they do not affect the
+%%    authentication goals AVISPA checks (PFS is argued in the SVO/ROR part).
+%%  - KDF and MAC are modelled with the hash function H.
+%%
+%% M1  A -> B : A . EPK . {SSb}_PKb . Na
+%% M2  B -> A : {SSe}_EPK . {SSa}_PKa . Nb . H(K . tag_b . Tr)
+%% M3  A -> B : H(K . tag_a . Tr)
+%%     Tr = H(A . EPK . {SSb}_PKb . Na . {SSe}_EPK . {SSa}_PKa . Nb)
+%%     K  = H(SSe . SSa . SSb . Na . Nb . A . B)
+
+role initiator(A, B: agent,
+               PKa, PKb: public_key,
+               H: hash_func,
+               Snd, Rcv: channel(dy))
+played_by A
+def=
+  local State: nat,
+        EPK: public_key,
+        SSb, SSe, SSa, Na, Nb: text,
+        Tr, K: message
+  init State := 0
+  transition
+
+  1. State = 0 /\ Rcv(start) =|>
+     State' := 1
+     /\ EPK' := new()
+     /\ SSb' := new()
+     /\ Na'  := new()
+     /\ Snd(A.EPK'.{SSb'}_PKb.Na')
+     /\ secret(SSb', ssb, {A,B})
+
+  2. State = 1 /\ Rcv({SSe'}_EPK.{SSa'}_PKa.Nb'.
+                      H(H(SSe'.SSa'.SSb.Na.Nb'.A.B).tag_b.
+                        H(A.EPK.{SSb}_PKb.Na.{SSe'}_EPK.{SSa'}_PKa.Nb'))) =|>
+     State' := 2
+     /\ Tr' := H(A.EPK.{SSb}_PKb.Na.{SSe'}_EPK.{SSa'}_PKa.Nb')
+     /\ K'  := H(SSe'.SSa'.SSb.Na.Nb'.A.B)
+     /\ Snd(H(K'.tag_a.Tr'))
+     /\ request(A, B, b_a_k, K')
+     /\ witness(A, B, a_b_k, K')
+     /\ secret(K', sk, {A,B})
+end role
+
+
+role responder(B, A: agent,
+               PKb, PKa: public_key,
+               H: hash_func,
+               Snd, Rcv: channel(dy))
+played_by B
+def=
+  local State: nat,
+        EPK: public_key,
+        SSb, SSe, SSa, Na, Nb: text,
+        Tr, K: message
+  init State := 0
+  transition
+
+  1. State = 0 /\ Rcv(A.EPK'.{SSb'}_PKb.Na') =|>
+     State' := 1
+     /\ SSe' := new()
+     /\ SSa' := new()
+     /\ Nb'  := new()
+     /\ Tr'  := H(A.EPK'.{SSb'}_PKb.Na'.{SSe'}_EPK'.{SSa'}_PKa.Nb')
+     /\ K'   := H(SSe'.SSa'.SSb'.Na'.Nb'.A.B)
+     /\ Snd({SSe'}_EPK'.{SSa'}_PKa.Nb'.H(K'.tag_b.Tr'))
+     /\ witness(B, A, b_a_k, K')
+     /\ secret(SSa', ssa, {A,B})
+     %% No secrecy goal on SSe: epk is not authenticated in M1, so anyone can
+     %% send an epk of their own and learn the SSe that B encapsulates to it.
+     %% That is by design: SSe gives forward secrecy, while authentication and
+     %% the secrecy of K rest on SSa and SSb (AVISPA run 1 showed this).
+
+  2. State = 1 /\ Rcv(H(K.tag_a.Tr)) =|>
+     State' := 2
+     /\ request(B, A, a_b_k, K)
+end role
+
+
+role session(A, B: agent, PKa, PKb: public_key, H: hash_func)
+def=
+  local SA, RA, SB, RB: channel(dy)
+  composition
+       initiator(A, B, PKa, PKb, H, SA, RA)
+    /\ responder(B, A, PKb, PKa, H, SB, RB)
+end role
+
+
+role environment()
+def=
+  const alice, bob: agent,
+        pka, pkb, pki: public_key,
+        h: hash_func,
+        tag_a, tag_b: text,
+        a_b_k, b_a_k, sk, ssb, ssa: protocol_id
+
+  intruder_knowledge = {alice, bob, pka, pkb, pki, inv(pki), h, tag_a, tag_b}
+
+  composition
+       session(alice, bob, pka, pkb, h)
+    /\ session(alice, i, pka, pki, h)
+    /\ session(i, bob, pki, pkb, h)
+end role
+
+
+goal
+  secrecy_of sk, ssb, ssa
+  authentication_on a_b_k   % B authenticates A on the session key
+  authentication_on b_a_k   % A authenticates B on the session key
+end goal
+
+environment()

@@ -1,0 +1,26 @@
+Environment: Intel64 Family 6 Model 191 Stepping 2, GenuineIntel | Python 3.12.4
+
+Operation                                 mean (ms)    stdev
+ML-KEM-768 KeyGen                            0.1303   0.0395
+ML-KEM-768 Encaps                            0.0327   0.0033
+ML-KEM-768 Decaps                            0.0705   0.0641
+ML-DSA-65 Sign                               0.6482   0.4624
+ML-DSA-65 Verify                             0.1266   0.0186
+X25519 KeyGen+DH                             0.0482   0.0069
+SHA3-256 hash                                0.0013   0.0014
+HMAC-SHA3-256                                0.0033   0.0014
+HKDF-SHA3-256 (64 B)                         0.0056   0.0004
+[baseline] RSA-2048 Sign                     0.4401   0.0632
+[baseline] RSA-2048 Verify                   0.0258   0.0106
+[baseline] ECDSA P-256 Sign                  0.0187   0.0034
+[baseline] ECDSA P-256 Verify                0.0582   0.0098
+Full handshake, cached creds (A+B)           0.6095   0.0780
+Full handshake, first contact (A+B)          0.7464   0.0636
+
+Message                                       bytes
+M1 (first contact, full Cred_A)                8845
+M1 (cached, ID_A + h_A)                        2392
+M2                                             2272
+M3                                               32
+Handshake total (cached)                       4696
+Handshake total (first contact)               11149
