@@ -1,0 +1,63 @@
+theory SAQR_delegation
+begin
+/* Two-hop signed delegation A -> B -> C, checked by C with credentials only.
+   A grants a set of two rights <r1,r2>; the token that B issues names one right,
+   and C accepts it only if it is r1 or r2 of the grant that the token links to.
+   The link is h(D_A), the hash of A's signature, as in the prototype.
+   B is modelled WITHOUT checking what it received, which only helps the
+   adversary. Expiry and longer chains are not modelled. */
+builtins: hashing, signing
+
+rule TA: [ Fr(~t) ] --[ One() ]-> [ !TA(~t), Out(pk(~t)) ]
+
+rule Register:
+  let cred = <$X, h(<'card',$X,~c>), pk(~g)> in
+  [ !TA(t), Fr(~g), Fr(~c) ] --[ Reg($X) ]->
+  [ !Sk($X, h(<'card',$X,~c>), ~g), !Cred(cred, sign(cred,t)), Out(<cred, sign(cred,t)>) ]
+
+rule Register_rogue:
+  let cred = <$X, h, p> in
+  [ !TA(t), In(<h,p>) ] --[ Reg($X), Reveal($X) ]-> [ Out(<cred, sign(cred,t)>) ]
+
+rule Reveal: [ !Sk($X,h,g) ] --[ Reveal($X) ]-> [ Out(g) ]
+
+rule A_grant:
+  let tok = <'grant', ~tid, hA, hB, $r1, $r2> in
+  [ !Sk($A,hA,g), Fr(~tid), In(hB) ]
+  --[ Grant($A,hB,$r1,$r2) ]-> [ Out(<tok, sign(tok,g)>) ]
+
+rule B_delegate:
+  let tk2 = <'sub', ~tid2, hB, hC, $r, h(sg)> in
+  [ !Sk($B,hB,g), Fr(~tid2), In(<hC,sg>) ]
+  --[ Delegate($B,hC,$r) ]-> [ Out(<tk2, sign(tk2,g)>) ]
+
+rule C_accept:
+  let tok  = <'grant', tid, hA, hB, r1, r2>
+      tk2  = <'sub', tid2, hB, hC, r, h(sgA)>
+      crA  = <$A, hA, pA>
+      crB  = <$B, hB, pB> in
+  [ !Sk($C,hC,g), !TA(t), In(<crA, scA>), In(<crB, scB>), In(<tok, sgA>), In(<tk2, sgB>) ]
+  --[ Eq(verify(scA,crA,pk(t)),true), Eq(verify(scB,crB,pk(t)),true)
+    , Eq(verify(sgA,tok,pA),true), Eq(verify(sgB,tk2,pB),true)
+    , Subset(r,r1,r2), Accept($C,hC,$A,$B,hB,r,r1,r2) ]-> [ ]
+
+restriction eq:     "All x y #i. Eq(x,y)@i ==> x=y"
+restriction subset: "All r a b #i. Subset(r,a,b)@i ==> r=a | r=b"
+restriction one:    "All #i #j. One()@i & One()@j ==> #i=#j"
+restriction reg:    "All X #i #j. Reg(X)@i & Reg(X)@j ==> #i=#j"
+
+// Whatever C accepts goes back to a grant by A that contains the right,
+// even if B is corrupt.
+lemma origin_of_authority:
+ "All C hC A B hB r a b #i. Accept(C,hC,A,B,hB,r,a,b)@i ==>
+   (Ex #j. Grant(A,hB,a,b)@j & #j<#i & (r=a | r=b)) | (Ex #r. Reveal(A)@r & #r<#i)"
+
+// The last hop was issued by B for C.
+lemma hop_authentic:
+ "All C hC A B hB r a b #i. Accept(C,hC,A,B,hB,r,a,b)@i ==>
+   (Ex #j. Delegate(B,hC,r)@j & #j<#i) | (Ex #r. Reveal(B)@r & #r<#i)"
+
+lemma executable: exists-trace
+ "Ex C hC A B hB r a b #i. Accept(C,hC,A,B,hB,r,a,b)@i & not(A=B) & not(B=C) & not(A=C)
+   & not(Ex X #r. Reveal(X)@r)"
+end

@@ -1,0 +1,87 @@
+--- rustls-mio/examples/tlsclient.rs	2026-12-31 20:51:12.754732157 +0300
++++ examples/tlsclient.rs	2026-12-31 21:09:00.794163059 +0300
+@@ -34,6 +34,7 @@
+     closing: bool,
+     clean_closure: bool,
+     tls_session: rustls::ClientSession,
++    start: Option<std::time::Instant>,
+ }
+ 
+ impl TlsClient {
+@@ -41,12 +42,14 @@
+         sock: TcpStream,
+         hostname: webpki::DNSNameRef<'_>,
+         cfg: Arc<rustls::ClientConfig>,
++        start: std::time::Instant,
+     ) -> TlsClient {
+         TlsClient {
+             socket: sock,
+             closing: false,
+             clean_closure: false,
+             tls_session: rustls::ClientSession::new(&cfg, hostname),
++            start: Some(start),
+         }
+     }
+ 
+@@ -126,7 +129,15 @@
+             .tls_session
+             .read_to_end(&mut plaintext);
+         if !plaintext.is_empty() {
+-            io::stdout()
++            if let Some(t) = self.start.take() { // first bytes of the reply
++                println!("T {}", t.elapsed().as_micros());
++                io::stdout().flush().unwrap();
++            }
++            if plaintext.ends_with(b"}") { // whole JSON reply: close
++                self.closing = true;
++                self.clean_closure = true;
++            }
++            io::stderr()
+                 .write_all(&plaintext)
+                 .unwrap();
+         }
+@@ -577,16 +588,21 @@
+     let num_loops = args.flag_loops.unwrap_or(1);
+ 
+     let port = args.flag_port.unwrap_or(443);
+-    let addr = lookup_ipv4(args.arg_hostname.as_str(), port);
++    let host = std::env::var("ADDR").unwrap_or(args.arg_hostname.clone()); // address to dial
++    let addr = lookup_ipv4(host.as_str(), port);
+ 
+     let config = make_config(&args);
+ 
+     let dns_name = webpki::DNSNameRef::try_from_ascii_str(&args.arg_hostname).unwrap();
+     for i in 0..num_loops {
+-        println!("Connecting to server for iteration {} of {}", i, num_loops);
++        // measurement: wait for a line, then time from before the TCP connect
++        let mut go = String::new();
++        if io::stdin().read_line(&mut go)? == 0 { return Ok(()); }
++        let _ = i;
++        let start = std::time::Instant::now();
+         let sock = TcpStream::connect(addr)?;
+         sock.set_nodelay(true)?;  // Nagle algorithm switch (false is default)
+-        let mut tlsclient = TlsClient::new(sock, dns_name, config.clone());
++        let mut tlsclient = TlsClient::new(sock, dns_name, config.clone(), start);
+ 
+         if args.flag_http {
+             let httpreq = format!("GET / HTTP/1.0\r\nHost: {}\r\nConnection: \
+@@ -594,8 +610,8 @@
+                                args.arg_hostname);
+             tlsclient.write_all(httpreq.as_bytes())?;
+         } else {
+-            let mut stdin = io::stdin();
+-            tlsclient.read_source_to_end(&mut stdin)?;
++            let mut f = fs::File::open(std::env::var("REQ").unwrap())?;
++            tlsclient.read_source_to_end(&mut f)?;
+         }
+ 
+         let mut poll = mio::Poll::new()?;
+@@ -609,6 +625,8 @@
+                 let stop = tlsclient.ready(&ev);
+                 tlsclient.reregister(poll.registry());
+                 if stop {
++                    println!("C"); // connection closed
++                    io::stdout().flush()?;
+                     break 'outer;
+                 }
+             }

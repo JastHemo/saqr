@@ -1,0 +1,21 @@
+PASS honest registration, handshake, task
+PASS R1 register a card for a domain Mallory does not control -> http://127.0.0.1:8400/register/finish: registration rejected: domain check failed
+PASS R2 register B's public key as her own -> http://127.0.0.1:8400/register/finish: registration rejected: no proof of the ML-KEM private key
+PASS R3 register without the signing key -> http://127.0.0.1:8400/register/finish: registration rejected: no proof of the ML-DSA private key
+PASS R4 take B's name from her own domain -> http://127.0.0.1:8400/register/finish: registration rejected: name belongs to another address
+PASS (control) Mallory registers honestly as herself -> ACCEPTED
+note: before B refreshes its list, A's session still works
+PASS V1 task in a running session after revocation -> http://127.0.0.1:8401/a2a: unknown session
+PASS V2 new handshake by a revoked initiator, full credential -> http://127.0.0.1:8401/saqr/m1: peer credential is revoked
+PASS V3 new handshake by a revoked initiator, cached credential -> http://127.0.0.1:8401/saqr/m1: peer credential is revoked
+PASS V4 initiator refuses a revoked responder -> peer credential is revoked
+PASS V5 discovery of a revoked agent -> peer credential is revoked
+PASS V6 replay of an older status list -> status list is older than the one already seen
+PASS V7 status list with entries removed -> status list signature invalid
+PASS V8 no current status list -> no current status list
+list with 0 entries: 3352 bytes; verify 0.2019 ms
+list with 1000 entries: 39352 bytes; verify 0.4091 ms
+list with 10000 entries: 363352 bytes; verify 3.0874 ms
+check of one credential, 10000 revoked: 0.0202 ms
+checked registration, one host: 5.9196 ms
+all pass: True 13

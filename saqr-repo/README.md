@@ -1,6 +1,6 @@
 # SAQR
 
-**A Lightweight Post-Quantum Mutual Authentication and Key Agreement Scheme for Secure AI Agent-to-Agent Communication**
+**Post-quantum authentication that binds Agent Cards to delegated tasks between AI agents**
 
 Reference implementation, attack tests, benchmarks and AVISPA model for the SAQR paper.
 
@@ -50,10 +50,11 @@ python charts.py          # figures -> figures/
 | `charts.py`, `arch.py`, `flow.py` | Figures |
 | `run_all.py` | Runs everything and packs results with system information |
 | `saqr.hlpsl` | AVISPA (HLPSL) model of the handshake |
-| `results/` | Raw results of the run reported in the paper, with logs and system information |
-| `figures/` | Figures used in the paper (PNG and PDF), including AVISPA output |
+| `results/` | Raw results of the desktop run behind Table 5 of the paper, with logs and system information |
+| `figures/` | Figures drawn from that run (PNG and PDF), and the AVISPA output |
+| `extra/` | Tamarin models, network comparison, scalability repeats, and registration and revocation tests (see its README) |
 
-## Results reported in the paper
+## Results of the desktop run
 
 Intel Core i5-14400, 32 GB RAM, Windows 11, Python 3.12.4, cryptography 50.0.2.
 
@@ -63,6 +64,8 @@ Intel Core i5-14400, 32 GB RAM, Windows 11, Python 3.12.4, cryptography 50.0.2.
 | X25519 + RSA-2048 | No | 2 | 1.09 ± 0.12 | 752 |
 | ML-KEM-768 + ML-DSA-65 | Yes | 2 | 1.82 ± 0.68 | 9,066 |
 | **SAQR** | **Yes** | **0** | **0.58 ± 0.04** | **4,696** |
+
+The paper reports a later comparison of 30 separate runs (Table 6), so its times differ slightly from these.
 
 - All nine attacks and the network spoofing test are rejected (`results/run_logs/demo_output.txt`).
 - AVISPA: OFMC and CL-AtSe both report **SAFE** (`figures/avispa_ofmc.png`, `figures/avispa_clatse.png`).
@@ -76,8 +79,8 @@ Open `saqr.hlpsl` in SPAN 1.6 and run the OFMC and CL-AtSe back-ends.
 If you use this code, please cite:
 
 ```
-M. A. Rashid, "SAQR: A Lightweight Post-Quantum Mutual Authentication and Key Agreement
-Scheme for Secure AI Agent-to-Agent Communication," 2026.
+M. A. Rashid, "SAQR: Reference implementation, attack tests, benchmarks and AVISPA model"
+[software], GitHub, 2026. https://github.com/JastHemo/saqr
 ```
 
 ## License

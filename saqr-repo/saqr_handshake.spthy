@@ -1,0 +1,171 @@
+theory SAQR_handshake
+begin
+
+/* SAQR handshake (M1, M2, M3) and one protected task.
+   - ML-KEM encapsulation: public-key encryption of a fresh secret.
+   - Quantum adversary: the X25519 output ss_x is a public function of the
+     two shares, so no lemma can rely on it.
+   - Timestamps and the N_A cache are not modelled.
+   - Adversary: Dolev-Yao network, long-term key reveal at any time,
+     reveal of the initiator's ephemeral ML-KEM key, and registration of
+     arbitrary public keys without proof of possession.                  */
+
+builtins: hashing, asymmetric-encryption, symmetric-encryption, signing
+functions: kdf/2, mac/2, x25519/2
+
+rule TA_setup:
+  [ Fr(~skTA) ] --[ OnlyOnce() ]-> [ !TA(~skTA), Out(pk(~skTA)) ]
+
+rule Register:
+  let h = h(<'card', $X, ~c>)
+      cred = <$X, h, pk(~sk)>
+  in
+  [ !TA(skTA), Fr(~sk), Fr(~c) ]
+  --[ Reg($X) ]->
+  [ !Ltk($X, h, ~sk), Out(<cred, sign(cred, skTA)>) ]
+
+rule Register_rogue:
+  let cred = <$X, h, pkx> in
+  [ !TA(skTA), In(<h, pkx>) ]
+  --[ Reg($X), Reveal($X) ]->
+  [ Out(<cred, sign(cred, skTA)>) ]
+
+rule Reveal_ltk:
+  [ !Ltk($X, h, sk) ] --[ Reveal($X) ]-> [ Out(sk) ]
+
+rule A_send_M1:
+  let ctB = aenc(~ssB, pkB)
+      m1  = <$A, hA, pk(~esk), ~XA, ctB, ~NA>
+  in
+  [ !Ltk($A, hA, skA), !TA(skTA)
+  , In(<<$B, hB, pkB>, sign(<$B, hB, pkB>, skTA)>)
+  , Fr(~sid), Fr(~esk), Fr(~XA), Fr(~ssB), Fr(~NA) ]
+  --[ Start($A, $B, ~sid) ]->
+  [ Out(m1), A1(~sid, $A, $B, hA, hB, skA, ~esk, ~XA, ~ssB, ~NA, m1)
+  , !Esk($A, ~sid, ~esk) ]
+
+rule Reveal_esk:
+  [ !Esk($A, sid, esk) ] --[ RevealEsk(sid), RevealEskAny() ]-> [ Out(esk) ]
+
+rule B_recv_M1_send_M2:
+  let m1  = <$A, hA, epk, XA, aenc(ssB, pk(skB)), NA>
+      cte = aenc(~sse, epk)
+      ctA = aenc(~ssA, pkA)
+      ssx = x25519(XA, ~XB)
+      tr  = h(<m1, cte, ctA, ~XB, ~NB>)
+      ikm = <~sse, ssx, ~ssA, ssB>
+      ctx = <NA, ~NB, 'SAQR-v1', $A, $B, hA, hB, tr>
+      kmac = kdf(<'mac', ikm>, ctx)
+      sk   = kdf(<'sk', ikm>, ctx)
+      m2  = <cte, ctA, ~XB, ~NB, mac(kmac, <'B', tr>)>
+  in
+  [ In(m1), !Ltk($B, hB, skB), !TA(skTA)
+  , In(<<$A, hA, pkA>, sign(<$A, hA, pkA>, skTA)>)
+  , Fr(~sidB), Fr(~sse), Fr(~ssA), Fr(~XB), Fr(~NB) ]
+  --[ RunningB($B, $A, <tr, sk>), Sse(~sidB, $A, $B, ~sse) ]->
+  [ Out(m2), B1(~sidB, $A, $B, kmac, sk, tr, ~sse) ]
+
+rule A_recv_M2_send_M3:
+  let cte = aenc(sse, pk(~esk))
+      ctA = aenc(ssA, pk(skA))
+      ssx = x25519(~XA, XB)
+      tr  = h(<m1, cte, ctA, XB, NB>)
+      ikm = <sse, ssx, ssA, ~ssB>
+      ctx = <~NA, NB, 'SAQR-v1', $A, $B, hA, hB, tr>
+      kmac = kdf(<'mac', ikm>, ctx)
+      sk   = kdf(<'sk', ikm>, ctx)
+  in
+  [ A1(~sid, $A, $B, hA, hB, skA, ~esk, ~XA, ~ssB, ~NA, m1)
+  , In(<cte, ctA, XB, NB, mac(kmac, <'B', tr>)>) ]
+  --[ CommitA($A, $B, <tr, sk>), RunningA($A, $B, <tr, sk>)
+    , SecretA($A, $B, ~sid, sk) ]->
+  [ Out(mac(kmac, <'A', tr>)), !ASess(~sid, $A, $B, sk) ]
+
+rule B_recv_M3:
+  [ B1(~sidB, $A, $B, kmac, sk, tr, sse), In(mac(kmac, <'A', tr>)) ]
+  --[ CommitB($B, $A, <tr, sk>), SecretB($B, $A, ~sidB, sk)
+    , SseDone(~sidB, $A, $B, sse) ]->
+  [ !BSess(~sidB, $A, $B, sk) ]
+
+/* one direction A -> B of the task layer; ctr is a fresh label and the
+   restriction below stands for B's monotonic counter check */
+rule A_send_task:
+  let tok = <~tid, h(~body), $A, $B, $scope, ~ctr> in
+  [ !ASess(sid, $A, $B, sk), Fr(~tid), Fr(~body), Fr(~ctr) ]
+  --[ TaskSent($A, $B, sk, <tok, ~body>), TaskSecret($A, $B, ~body) ]->
+  [ Out(senc(<~body, tok, mac(kdf('auth', sk), tok)>, kdf('enc', sk))) ]
+
+rule B_recv_task:
+  let tok = <tid, h(body), $A, $B, $scope, ctr> in
+  [ !BSess(sid, $A, $B, sk)
+  , In(senc(<body, tok, mac(kdf('auth', sk), tok)>, kdf('enc', sk))) ]
+  --[ TaskAccepted($B, $A, sk, <tok, body>), Ctr(sid, ctr) ]-> [ ]
+
+restriction one_TA: "All #i #j. OnlyOnce()@i & OnlyOnce()@j ==> #i=#j"
+restriction one_registration: "All X #i #j. Reg(X)@i & Reg(X)@j ==> #i=#j"
+restriction counter_once: "All s c #i #j. Ctr(s,c)@i & Ctr(s,c)@j ==> #i=#j"
+
+lemma executable: exists-trace
+ "Ex A B t sk m #i #j. CommitB(B,A,t)@i & TaskAccepted(B,A,sk,m)@j
+    & not(Ex X #r. Reveal(X)@r) & not(Ex #r. RevealEskAny()@r)"
+
+// Agreement on identities, transcript and key; only a prior reveal of the
+// PEER key is excused, so KCI and UKS are covered.
+lemma agreement_A_injective:
+ "All A B t #i. CommitA(A,B,t)@i ==>
+    (Ex #j. RunningB(B,A,t)@j & #j<#i
+       & not(Ex A2 B2 #k. CommitA(A2,B2,t)@k & not(#k=#i)))
+    | (Ex #r. Reveal(B)@r & #r<#i)"
+
+lemma agreement_B_injective:
+ "All A B t #i. CommitB(B,A,t)@i ==>
+    (Ex #j. RunningA(A,B,t)@j & #j<#i
+       & not(Ex A2 B2 #k. CommitB(B2,A2,t)@k & not(#k=#i)))
+    | (Ex #r. Reveal(A)@r & #r<#i)"
+
+// Secrecy with forward secrecy: both long-term keys may leak afterwards.
+lemma secrecy_A_pfs:
+ "All A B s sk #i #k. SecretA(A,B,s,sk)@i & K(sk)@k ==>
+    (Ex #r. Reveal(B)@r & #r<#i) | (Ex #r. RevealEskAny()@r)"
+
+lemma secrecy_B_pfs:
+ "All A B s sk #i #k. SecretB(B,A,s,sk)@i & K(sk)@k ==>
+    (Ex #r. Reveal(A)@r & #r<#i) | (Ex #r. RevealEskAny()@r)"
+
+// Leak of the ephemeral ML-KEM key alone, static keys of both intact.
+lemma secrecy_A_ephemeral_leak:
+ "All A B s sk #i #k. SecretA(A,B,s,sk)@i & K(sk)@k ==>
+    (Ex #r. Reveal(A)@r) | (Ex #r. Reveal(B)@r)"
+
+// The AVISPA observation: before M3, ss_e can be known to an attacker ...
+lemma sse_exposed_before_M3: exists-trace
+ "Ex A B s x #i #k. Sse(s,A,B,x)@i & K(x)@k
+    & not(Ex X #r. Reveal(X)@r) & not(Ex #r. RevealEskAny()@r)"
+
+// ... but not in a run that B has completed.
+lemma sse_secret_after_M3:
+ "All A B s x #i #k. SseDone(s,A,B,x)@i & K(x)@k ==>
+    (Ex #r. Reveal(A)@r & #r<#i) | (Ex #r. RevealEskAny()@r)"
+
+lemma task_injective_agreement:
+ "All A B sk m #i. TaskAccepted(B,A,sk,m)@i ==>
+    (Ex #j. TaskSent(A,B,sk,m)@j & #j<#i
+       & not(Ex A2 B2 #k. TaskAccepted(B2,A2,sk,m)@k & not(#k=#i)))
+    | (Ex #r. Reveal(A)@r) | (Ex #r. Reveal(B)@r)"
+
+lemma task_secrecy:
+ "All A B b #i #k. TaskSecret(A,B,b)@i & K(b)@k ==>
+    (Ex #r. Reveal(B)@r & #r<#i) | (Ex #r. RevealEskAny()@r)"
+
+// Non-vacuity checks for the reveal cases and expected failures.
+lemma kci_case_reachable: exists-trace
+ "Ex A B t #i #r. CommitA(A,B,t)@i & Reveal(A)@r & #r<#i & not(A=B)
+    & not(Ex #q. Reveal(B)@q) & not(Ex #q. RevealEskAny()@q)"
+
+lemma pfs_case_reachable: exists-trace
+ "Ex A B t #i #r #q. CommitB(B,A,t)@i & Reveal(A)@r & Reveal(B)@q
+    & #i<#r & #i<#q & not(A=B) & not(Ex #z. RevealEskAny()@z)"
+
+lemma expected_fail_secrecy_B_no_excuse:
+ "All A B s sk #i #k. SecretB(B,A,s,sk)@i & K(sk)@k ==> F"
+end

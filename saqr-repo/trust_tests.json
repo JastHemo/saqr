@@ -1,0 +1,67 @@
+[
+ [
+  "R1 register a card for a domain Mallory does not control",
+  true,
+  "http://127.0.0.1:8400/register/finish: registration rejected: domain check failed"
+ ],
+ [
+  "R2 register B's public key as her own",
+  true,
+  "http://127.0.0.1:8400/register/finish: registration rejected: no proof of the ML-KEM private key"
+ ],
+ [
+  "R3 register without the signing key",
+  true,
+  "http://127.0.0.1:8400/register/finish: registration rejected: no proof of the ML-DSA private key"
+ ],
+ [
+  "R4 take B's name from her own domain",
+  true,
+  "http://127.0.0.1:8400/register/finish: registration rejected: name belongs to another address"
+ ],
+ [
+  "(control) Mallory registers honestly as herself",
+  true,
+  "ACCEPTED"
+ ],
+ [
+  "V1 task in a running session after revocation",
+  true,
+  "http://127.0.0.1:8401/a2a: unknown session"
+ ],
+ [
+  "V2 new handshake by a revoked initiator, full credential",
+  true,
+  "http://127.0.0.1:8401/saqr/m1: peer credential is revoked"
+ ],
+ [
+  "V3 new handshake by a revoked initiator, cached credential",
+  true,
+  "http://127.0.0.1:8401/saqr/m1: peer credential is revoked"
+ ],
+ [
+  "V4 initiator refuses a revoked responder",
+  true,
+  "peer credential is revoked"
+ ],
+ [
+  "V5 discovery of a revoked agent",
+  true,
+  "peer credential is revoked"
+ ],
+ [
+  "V6 replay of an older status list",
+  true,
+  "status list is older than the one already seen"
+ ],
+ [
+  "V7 status list with entries removed",
+  true,
+  "status list signature invalid"
+ ],
+ [
+  "V8 no current status list",
+  true,
+  "no current status list"
+ ]
+]
